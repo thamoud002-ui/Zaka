@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حاسبة الزكاة</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #C9A84C;
+    --gold-light: #E8C97A;
+    --gold-dim: #8B6E2E;
+    --bg: #0A0F0D;
+    --bg2: #111712;
+    --bg3: #182018;
+    --green-bright: #4CAF6A;
+    --text: #F0EBE0;
+    --text-dim: #9A9485;
+    --border: rgba(201,168,76,0.2);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Cairo', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content:''; position:fixed; inset:0;
+    background-image:
+      repeating-linear-gradient(45deg,transparent,transparent 40px,rgba(201,168,76,.015) 40px,rgba(201,168,76,.015) 41px),
+      repeating-linear-gradient(-45deg,transparent,transparent 40px,rgba(201,168,76,.015) 40px,rgba(201,168,76,.015) 41px);
+    pointer-events:none;
+  }
+  .container { max-width:620px; margin:0 auto; padding:40px 20px 80px; }
+
+  .header { text-align:center; margin-bottom:40px; animation:fadeDown .8s ease both; }
+  .bismillah { font-family:'Amiri',serif; font-size:26px; color:var(--gold); margin-bottom:14px; opacity:.85; }
+  .header h1 { font-family:'Amiri',serif; font-size:46px; font-weight:700; line-height:1.2; }
+  .header h1 span { color:var(--gold); }
+  .header p { margin-top:10px; color:var(--text-dim); font-size:14px; font-weight:300; }
+  .divider { display:flex; align-items:center; gap:12px; margin:16px auto; width:180px; }
+  .divider-line { flex:1; height:1px; background:var(--border); }
+  .divider-gem { width:7px; height:7px; background:var(--gold); transform:rotate(45deg); }
+
+  .nisab-card {
+    background:linear-gradient(135deg,var(--bg3),var(--bg2));
+    border:1px solid var(--border); border-radius:14px;
+    padding:16px 20px; margin-bottom:24px;
+    display:flex; align-items:center; gap:14px;
+    animation:fadeUp .8s .2s ease both;
+  }
+  .nisab-icon { font-size:28px; flex-shrink:0; }
+  .nisab-text h3 { font-size:12px; color:var(--text-dim); font-weight:400; margin-bottom:3px; }
+  .nisab-text p { font-size:15px; color:var(--gold-light); font-weight:600; }
+  .gold-status { font-size:11px; color:var(--text-dim); margin-top:3px; }
+  .gold-status.live { color:#4CAF6A; }
+  .gold-status.fallback { color:#C9A84C; }
+
+  .card {
+    background:linear-gradient(160deg,var(--bg3) 0%,var(--bg2) 100%);
+    border:1px solid var(--border); border-radius:20px;
+    padding:28px; margin-bottom:20px;
+    animation:fadeUp .8s .3s ease both;
+  }
+
+  .cur-row { display:flex; gap:10px; align-items:center; margin-bottom:24px; }
+  .cur-row label { font-size:13px; color:var(--text-dim); white-space:nowrap; }
+  .cur-select {
+    flex:1;
+    background:rgba(255,255,255,.05);
+    border:1px solid rgba(201,168,76,.3); border-radius:10px;
+    padding:10px 14px;
+    color:var(--text); font-family:'Cairo',sans-serif; font-size:14px; font-weight:600;
+    outline:none; cursor:pointer;
+    appearance:none; -webkit-appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23C9A84C' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:left 12px center;
+    transition:border-color .2s;
+  }
+  .cur-select:focus { border-color:var(--gold); }
+  .cur-select option { background:#182018; color:var(--text); }
+
+  .section-title {
+    font-size:12px; font-weight:600; color:var(--gold);
+    letter-spacing:1.5px; margin-bottom:18px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .section-title::after { content:''; flex:1; height:1px; background:var(--border); }
+
+  .field { margin-bottom:16px; }
+  .field label { display:block; font-size:13px; color:var(--text-dim); margin-bottom:7px; }
+  .field label strong { color:var(--text); font-weight:600; }
+  .input-wrap { position:relative; }
+  .input-wrap input {
+    width:100%;
+    background:rgba(255,255,255,.04);
+    border:1px solid rgba(201,168,76,.2); border-radius:11px;
+    padding:13px 14px 13px 52px;
+    color:var(--text); font-family:'Cairo',sans-serif; font-size:16px; font-weight:600;
+    outline:none; transition:all .3s; direction:ltr; text-align:right;
+  }
+  .input-wrap input:focus {
+    border-color:var(--gold); background:rgba(201,168,76,.06);
+    box-shadow:0 0 0 3px rgba(201,168,76,.1);
+  }
+  .input-wrap input::placeholder { color:rgba(154,148,133,.45); font-weight:300; }
+  .cur-badge {
+    position:absolute; left:12px; top:50%; transform:translateY(-50%);
+    color:var(--gold-dim); font-size:12px; font-weight:700;
+    background:rgba(201,168,76,.1); padding:3px 6px; border-radius:5px;
+    pointer-events:none;
+  }
+  .field.debt .input-wrap input { border-color:rgba(255,100,100,.2); }
+  .field.debt .input-wrap input:focus { border-color:rgba(255,100,100,.5); box-shadow:0 0 0 3px rgba(255,100,100,.08); }
+  .field.debt .cur-badge { color:rgba(255,100,100,.6); background:rgba(255,100,100,.08); }
+
+  .calc-btn {
+    width:100%; padding:17px;
+    background:linear-gradient(135deg,var(--gold-dim),var(--gold));
+    border:none; border-radius:13px;
+    color:#0A0F0D; font-family:'Cairo',sans-serif; font-size:16px; font-weight:700;
+    cursor:pointer; transition:all .3s; margin-top:8px;
+    position:relative; overflow:hidden;
+  }
+  .calc-btn::before {
+    content:''; position:absolute; inset:0;
+    background:linear-gradient(135deg,var(--gold),var(--gold-light));
+    opacity:0; transition:opacity .3s;
+  }
+  .calc-btn:hover::before { opacity:1; }
+  .calc-btn:hover { transform:translateY(-2px); box-shadow:0 8px 28px rgba(201,168,76,.3); }
+  .calc-btn:active { transform:translateY(0); }
+  .calc-btn span { position:relative; z-index:1; }
+
+  .result-card {
+    background:linear-gradient(135deg,#0D1F10,#0A1A0D);
+    border:1px solid rgba(76,175,106,.3); border-radius:20px; padding:28px;
+    display:none; animation:popIn .5s cubic-bezier(.34,1.56,.64,1) both;
+    position:relative; overflow:hidden;
+  }
+  .result-card::before {
+    content:''; position:absolute; top:-60px; right:-60px;
+    width:200px; height:200px;
+    background:radial-gradient(circle,rgba(76,175,106,.08),transparent 70%);
+    pointer-events:none;
+  }
+  .result-card.show { display:block; }
+  .result-label { font-size:12px; color:rgba(76,175,106,.7); letter-spacing:2px; margin-bottom:10px; font-weight:600; }
+  .result-amount { font-family:'Amiri',serif; font-size:50px; color:var(--green-bright); font-weight:700; line-height:1; margin-bottom:5px; }
+  .result-currency { font-size:17px; color:rgba(76,175,106,.6); margin-bottom:18px; }
+  .result-breakdown {
+    border-top:1px solid rgba(76,175,106,.15); padding-top:18px;
+    display:grid; grid-template-columns:1fr 1fr; gap:12px;
+  }
+  .breakdown-item { background:rgba(76,175,106,.05); border-radius:9px; padding:11px 13px; }
+  .breakdown-item .lbl { font-size:11px; color:rgba(154,148,133,.8); margin-bottom:3px; }
+  .breakdown-item .val { font-size:14px; color:var(--text); font-weight:600; }
+
+  .no-zakat {
+    background:linear-gradient(135deg,#1A1208,#150F05);
+    border:1px solid rgba(201,168,76,.2); border-radius:20px; padding:26px;
+    display:none; text-align:center;
+    animation:popIn .5s cubic-bezier(.34,1.56,.64,1) both;
+  }
+  .no-zakat.show { display:block; }
+  .no-zakat .emoji { font-size:38px; margin-bottom:10px; }
+  .no-zakat h3 { color:var(--gold-light); font-size:17px; margin-bottom:7px; }
+  .no-zakat p { color:var(--text-dim); font-size:13px; line-height:1.6; }
+
+  .info-note {
+    text-align:center; color:var(--text-dim); font-size:12px;
+    margin-top:18px; line-height:1.7; animation:fadeUp .8s .5s ease both;
+  }
+
+  @keyframes fadeDown { from{opacity:0;transform:translateY(-20px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes fadeUp   { from{opacity:0;transform:translateY(20px)}  to{opacity:1;transform:translateY(0)} }
+  @keyframes popIn    { from{opacity:0;transform:scale(.92)}        to{opacity:1;transform:scale(1)}      }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="bismillah">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ</div>
+    <div class="divider"><div class="divider-line"></div><div class="divider-gem"></div><div class="divider-line"></div></div>
+    <h1>حاسبة <span>الزكاة</span></h1>
+    <p>احسب زكاة مالك بدقة وسهولة</p>
+  </div>
+
+  <div class="nisab-card">
+    <div class="nisab-icon">⚖️</div>
+    <div class="nisab-text">
+      <h3>النصاب المعتمد — 85 غرام ذهب</h3>
+      <p id="nisab-display">جارٍ تحميل سعر الذهب...</p>
+      <div class="gold-status" id="gold-status">⏳ يتصل بالسرفر...</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="cur-row">
+      <label>العملة</label>
+      <select class="cur-select" id="cur-select" onchange="onCurrencyChange()"></select>
+    </div>
+
+    <div class="section-title">أدخل أموالك</div>
+
+    <div class="field">
+      <label><strong>النقود والمدخرات</strong> — نقدي، حساب بنكي</label>
+      <div class="input-wrap">
+        <input type="number" id="cash" placeholder="0" min="0">
+        <span class="cur-badge" id="cur1">ر.س</span>
+      </div>
+    </div>
+    <div class="field">
+      <label><strong>الذهب والفضة</strong> — بالقيمة السوقية</label>
+      <div class="input-wrap">
+        <input type="number" id="gold-val" placeholder="0" min="0">
+        <span class="cur-badge" id="cur2">ر.س</span>
+      </div>
+    </div>
+    <div class="field">
+      <label><strong>عروض التجارة</strong> — بضاعة، مخزون، استثمارات</label>
+      <div class="input-wrap">
+        <input type="number" id="trade" placeholder="0" min="0">
+        <span class="cur-badge" id="cur3">ر.س</span>
+      </div>
+    </div>
+    <div class="field">
+      <label><strong>الديون المستحقة لك</strong> — مبالغ يدين بها الآخرون</label>
+      <div class="input-wrap">
+        <input type="number" id="recv" placeholder="0" min="0">
+        <span class="cur-badge" id="cur4">ر.س</span>
+      </div>
+    </div>
+    <div class="field debt">
+      <label><strong>الديون عليك</strong> — تُخصم من المجموع</label>
+      <div class="input-wrap">
+        <input type="number" id="debts" placeholder="0" min="0">
+        <span class="cur-badge" id="cur5">ر.س</span>
+      </div>
+    </div>
+
+    <button class="calc-btn" onclick="calculate()"><span>احسب زكاتي ✦</span></button>
+  </div>
+
+  <div class="result-card" id="result-yes">
+    <div class="result-label">✦ &nbsp; زكاة واجبة عليك</div>
+    <div class="result-amount" id="zakat-amount">0</div>
+    <div class="result-currency" id="zakat-cur">ريال سعودي</div>
+    <div class="result-breakdown">
+      <div class="breakdown-item"><div class="lbl">إجمالي المال الزكوي</div><div class="val" id="total-display">—</div></div>
+      <div class="breakdown-item"><div class="lbl">النصاب</div><div class="val" id="nisab-val">—</div></div>
+      <div class="breakdown-item"><div class="lbl">نسبة الزكاة</div><div class="val">2.5%</div></div>
+      <div class="breakdown-item"><div class="lbl">الحول</div><div class="val">سنة هجرية كاملة</div></div>
+    </div>
+  </div>
+
+  <div class="no-zakat" id="result-no">
+    <div class="emoji">🌿</div>
+    <h3>لا زكاة عليك الآن</h3>
+    <p>مجموع مالك لم يبلغ النصاب بعد.<br>بارك الله فيك وزاد في رزقك.</p>
+  </div>
+
+  <p class="info-note">⚠️ للاسترشاد فقط · يُنصح بمراجعة عالم شرعي</p>
+</div>
+
+<script>
+// ── قائمة العملات (rate = كم وحدة لكل دولار) ─────────────
+const currencies = [
+  { code:'SAR', flag:'🇸🇦', name:'ريال سعودي',       sym:'ر.س',  usd:3.75   },
+  { code:'AED', flag:'🇦🇪', name:'درهم إماراتي',     sym:'د.إ',  usd:3.67   },
+  { code:'KWD', flag:'🇰🇼', name:'دينار كويتي',      sym:'د.ك',  usd:0.307  },
+  { code:'BHD', flag:'🇧🇭', name:'دينار بحريني',     sym:'د.ب',  usd:0.376  },
+  { code:'QAR', flag:'🇶🇦', name:'ريال قطري',        sym:'ر.ق',  usd:3.64   },
+  { code:'OMR', flag:'🇴🇲', name:'ريال عُماني',      sym:'ر.ع',  usd:0.385  },
+  { code:'JOD', flag:'🇯🇴', name:'دينار أردني',      sym:'د.أ',  usd:0.709  },
+  { code:'EGP', flag:'🇪🇬', name:'جنيه مصري',        sym:'ج.م',  usd:47.5   },
+  { code:'IQD', flag:'🇮🇶', name:'دينار عراقي',      sym:'د.ع',  usd:1308   },
+  { code:'LYD', flag:'🇱🇾', name:'دينار ليبي',       sym:'د.ل',  usd:4.84   },
+  { code:'TND', flag:'🇹🇳', name:'دينار تونسي',      sym:'د.ت',  usd:3.12   },
+  { code:'DZD', flag:'🇩🇿', name:'دينار جزائري',     sym:'د.ج',  usd:134    },
+  { code:'MAD', flag:'🇲🇦', name:'درهم مغربي',       sym:'د.م',  usd:9.95   },
+  { code:'SDG', flag:'🇸🇩', name:'جنيه سوداني',      sym:'ج.س',  usd:601    },
+  { code:'YER', flag:'🇾🇪', name:'ريال يمني',        sym:'ر.ي',  usd:250    },
+  { code:'SYP', flag:'🇸🇾', name:'ليرة سورية',       sym:'ل.س',  usd:13000  },
+  { code:'LBP', flag:'🇱🇧', name:'ليرة لبنانية',     sym:'ل.ل',  usd:89500  },
+  { code:'MRU', flag:'🇲🇷', name:'أوقية موريتانية',  sym:'أ.م',  usd:36.2   },
+  { code:'SOS', flag:'🇸🇴', name:'شلن صومالي',       sym:'ش.ص',  usd:571    },
+  { code:'DJF', flag:'🇩🇯', name:'فرنك جيبوتي',      sym:'ف.ج',  usd:177    },
+  { code:'KMF', flag:'🇰🇲', name:'فرنك قمري',        sym:'ف.ق',  usd:437    },
+  { code:'TRY', flag:'🇹🇷', name:'ليرة تركية',       sym:'₺',    usd:32.5   },
+];
+
+const byCode = {};
+currencies.forEach(c => byCode[c.code] = c);
+
+// بناء الـ dropdown
+const sel = document.getElementById('cur-select');
+currencies.forEach((c,i) => {
+  const o = document.createElement('option');
+  o.value = c.code;
+  o.textContent = c.flag + ' ' + c.name;
+  if(i===0) o.selected = true;
+  sel.appendChild(o);
+});
+
+// ── سعر الذهب الحي ───────────────────────────────────────
+const NISAB_GRAMS = 85;
+let goldUSD = null;
+
+async function fetchGoldPrice() {
+  const st = document.getElementById('gold-status');
+  try {
+    const r = await fetch('https://metals.live/api/spot/gold',
+      {signal: AbortSignal.timeout(6000)});
+    if(!r.ok) throw 0;
+    const d = await r.json();
+    const oz = d?.price ?? (Array.isArray(d) ? d[0]?.price : null);
+    if(!oz) throw 0;
+    goldUSD = oz / 31.1035;
+    st.textContent = '🟢 سعر مباشر — metals.live';
+    st.className = 'gold-status live';
+  } catch {
+    goldUSD = 97; // تقريبي مايو 2026
+    st.textContent = '🟡 سعر تقريبي (تعذّر الاتصال)';
+    st.className = 'gold-status fallback';
+  }
+  updateNisab();
+}
+
+function getNisab(code) {
+  return goldUSD * NISAB_GRAMS * byCode[code].usd;
+}
+
+function updateNisab() {
+  if(goldUSD===null) return;
+  const code = sel.value;
+  const n = getNisab(code);
+  document.getElementById('nisab-display').textContent =
+    n.toLocaleString('ar-SA',{maximumFractionDigits:0}) + ' ' + byCode[code].sym + ' تقريباً';
+}
+
+function onCurrencyChange() {
+  const sym = byCode[sel.value].sym;
+  ['cur1','cur2','cur3','cur4','cur5'].forEach(id =>
+    document.getElementById(id).textContent = sym);
+  updateNisab();
+  document.getElementById('result-yes').classList.remove('show');
+  document.getElementById('result-no').classList.remove('show');
+}
+
+function calculate() {
+  if(goldUSD===null){ alert('لا يزال يتم تحميل سعر الذهب، انتظر لحظة.'); return; }
+  const code  = sel.value;
+  const c     = byCode[code];
+  const cash  = +document.getElementById('cash').value    || 0;
+  const goldV = +document.getElementById('gold-val').value || 0;
+  const trade = +document.getElementById('trade').value   || 0;
+  const recv  = +document.getElementById('recv').value    || 0;
+  const debts = +document.getElementById('debts').value   || 0;
+  const total = cash + goldV + trade + recv - debts;
+  const nisab = getNisab(code);
+
+  const rY = document.getElementById('result-yes');
+  const rN = document.getElementById('result-no');
+  rY.classList.remove('show'); rN.classList.remove('show');
+
+  setTimeout(() => {
+    if(total > 0 && total >= nisab) {
+      const zakat = total * 0.025;
+      document.getElementById('zakat-amount').textContent  = zakat.toLocaleString('ar-SA',{maximumFractionDigits:2});
+      document.getElementById('zakat-cur').textContent     = c.name;
+      document.getElementById('total-display').textContent = total.toLocaleString('ar-SA',{maximumFractionDigits:0})+' '+c.sym;
+      document.getElementById('nisab-val').textContent     = nisab.toLocaleString('ar-SA',{maximumFractionDigits:0})+' '+c.sym;
+      rY.classList.add('show');
+    } else {
+      rN.classList.add('show');
+    }
+  }, 80);
+}
+
+onCurrencyChange();
+fetchGoldPrice();
+</script>
+</body>
+</html>
